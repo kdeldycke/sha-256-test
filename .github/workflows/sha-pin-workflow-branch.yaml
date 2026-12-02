@@ -1,0 +1,18 @@
+---
+# TEMPORARY probe workflow, to be deleted once 64-character `uses:` refs are measured: calls the reusable workflow of this
+# repository, pinned to a branch name, the negative control.
+name: SHA pin workflow branch
+"on":
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/sha-pin-workflow-branch.yaml
+
+permissions: {}
+
+jobs:
+
+  caller:
+    uses: kdeldycke/sha-256-test/.github/workflows/sha-pin-callee.yaml@main

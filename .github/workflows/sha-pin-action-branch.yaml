@@ -1,0 +1,22 @@
+---
+# TEMPORARY probe workflow, to be deleted once 64-character `uses:` refs are measured: runs the composite action of this
+# repository, pinned to a branch name, the negative control.
+name: SHA pin action branch
+"on":
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/sha-pin-action-branch.yaml
+
+permissions: {}
+
+jobs:
+
+  action:
+    name: Composite action
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: kdeldycke/sha-256-test/.github/actions/sha-pin@main
