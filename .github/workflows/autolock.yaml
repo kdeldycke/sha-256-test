@@ -1,0 +1,17 @@
+---
+name: 🔒 Autolock
+"on":
+  workflow_dispatch:
+  schedule:
+    - cron: "43 0 * * 1"
+
+permissions: {}
+
+jobs:
+
+  autolock:
+    uses: kdeldycke/repomatic/.github/workflows/autolock.yaml@88c5d275f47d0d44ea8ac89fc387d04e7aa79436
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
