@@ -1,0 +1,11 @@
+# High-level checks of the sha-256-test CLI, run by `click-extra test-suite`.
+
+[[cases]]
+cli_parameters = "--version"
+exit_code = 0
+stdout_contains = "sha-256-test, version "
+
+[[cases]]
+cli_parameters = "kiwi"
+exit_code = 0
+stdout_contains = "kiwi is ripe."

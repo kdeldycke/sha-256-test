@@ -1,0 +1,123 @@
+---
+# TEMPORARY probe workflow, to be deleted once the push payloads, the checkout and the uv git sources of a SHA-256
+# repository are measured.
+name: SHA-256 probe
+"on":
+  push:
+    branches:
+      - "**"
+    tags:
+      - "**"
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  NPM_CONFIG_MIN_RELEASE_AGE: 7
+  UV_EXCLUDE_NEWER: "1 week"
+
+jobs:
+
+  push-payload:
+    name: Push payload and checkout
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Log the push payload
+        env:
+          AFTER: ${{ github.event.after }}
+          BASE_REF: ${{ github.event.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          COMMIT_IDS: ${{ join(github.event.commits.*.id, ' ') }}
+          COMPARE: ${{ github.event.compare }}
+          CREATED: ${{ github.event.created }}
+          DELETED: ${{ github.event.deleted }}
+          EVENT_NAME: ${{ github.event_name }}
+          FORCED: ${{ github.event.forced }}
+          HEAD_COMMIT_ID: ${{ github.event.head_commit.id }}
+          REF: ${{ github.ref }}
+          REF_TYPE: ${{ github.ref_type }}
+          SHA: ${{ github.sha }}
+        run: |
+          for name in EVENT_NAME REF REF_TYPE SHA BEFORE AFTER CREATED DELETED FORCED BASE_REF HEAD_COMMIT_ID \
+            COMMIT_IDS COMPARE; do
+            value="${!name}"
+            printf 'probe: %s=%s (%d chars)\n' "${name}" "${value}" "${#value}"
+          done
+      - name: Dump the event payload
+        env:
+          EVENT: ${{ toJSON(github.event) }}
+        run: printf '%s\n' "${EVENT}"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Read the checkout
+        run: |
+          git version
+          echo "probe: object-format=$(git rev-parse --show-object-format)"
+          echo "probe: extensions.objectformat=$(git config --get extensions.objectformat)"
+          echo "probe: HEAD=$(git rev-parse HEAD)"
+          git log --format='%H %s' -3
+          git for-each-ref --format='%(objectname) %(objecttype) %(refname)'
+      - name: Gate the checkout
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse --show-object-format)" = sha256
+          test "${#SHA}" -eq 64
+          test "$(git rev-parse HEAD)" = "${SHA}"
+      - name: Gate the null hash of a creation push
+        if: github.event_name == 'push' && github.event.created
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          [[ "${BEFORE}" =~ ^0+$ ]]
+          echo "probe: before is ${#BEFORE} zeros"
+
+  uv-git-source:
+    name: uv git sources
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+          ignore-empty-workdir: true
+          version: "0.13.9"
+      # Each install writes its output and exit code to a file, read by the gates below. The control installs a SHA-1
+      # repository pinned the same way, so a failure of the other cases is not the runner's network or uv itself.
+      - name: Install from git sources
+        shell: bash {0}
+        env:
+          CONTROL_URL: git+https://github.com/kdeldycke/repomatic@88c5d275f47d0d44ea8ac89fc387d04e7aa79436
+          REPO_URL: git+https://github.com/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          git version
+          uv --version
+          uvx --no-progress --from "${CONTROL_URL}" repomatic --version > control.txt 2>&1
+          echo "exit=$?" >> control.txt
+          uvx --no-progress --from "${REPO_URL}@${SHA}" sha-256-test --version > commit.txt 2>&1
+          echo "exit=$?" >> commit.txt
+          uvx --no-progress --from "${REPO_URL}" sha-256-test --version > branch.txt 2>&1
+          echo "exit=$?" >> branch.txt
+          GIT_DEFAULT_HASH=sha256 uvx --no-progress --from "${REPO_URL}" sha-256-test --version \
+            > branch-sha256-db.txt 2>&1
+          echo "exit=$?" >> branch-sha256-db.txt
+          GIT_DEFAULT_HASH=sha256 uvx --no-progress --from "${REPO_URL}@${SHA}" sha-256-test --version \
+            > commit-sha256-db.txt 2>&1
+          echo "exit=$?" >> commit-sha256-db.txt
+          for case in control commit branch branch-sha256-db commit-sha256-db; do
+            echo "::group::${case}"
+            cat "${case}.txt"
+            echo "::endgroup::"
+          done
+      - name: Gate the control
+        run: grep --quiet '^exit=0$' control.txt
+      - name: Gate the SHA-256 sources
+        run: |
+          if grep --quiet '^exit=0$' commit.txt; then exit 1; fi
+          if grep --quiet '^exit=0$' branch.txt; then exit 1; fi

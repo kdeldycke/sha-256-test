@@ -1,0 +1,185 @@
+[build-system]
+build-backend = "uv_build"
+requires = ["uv-build>=0.8"]
+
+[project]
+name = "sha-256-test"
+version = "0.0.1.dev0"
+description = "Probe repomatic workflows on a SHA-256 Git repository"
+readme = "readme.md"
+requires-python = ">=3.11"
+classifiers = [
+  # PyPI refuses every upload that carries this classifier: the probe must never publish.
+  "Private :: Do Not Upload",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.15",
+]
+dependencies = [
+  # click 8.0 added the `package_name` and `prog_name` handling of `version_option` that the CLI relies on.
+  "click>=8",
+]
+scripts.sha-256-test = "sha_256_test.cli:main"
+
+[dependency-groups]
+dev = [
+  # Documented cooldown exemption: a git source has no upload date, so the `exclude-newer` window cannot gate it.
+  # It pins repomatic `main` at the first commit holding the SHA-256 fixes, which no release ships yet. The reusable
+  # workflows of that commit run `uv run --frozen -- repomatic`, so this project has to lock repomatic itself.
+  "repomatic @ git+https://github.com/kdeldycke/repomatic@88c5d275f47d0d44ea8ac89fc387d04e7aa79436",
+]
+test = [
+  "pytest",
+  "pytest-cov",
+  "pytest-xdist[psutil]",
+]
+
+[tool.uv]
+build-backend.module-root = ""
+exclude-newer = "1 week"
+required-version = ">=0.12.22"
+
+[tool.repomatic]
+# No binaries: Nuitka would compile six targets on every release commit.
+nuitka.enabled = false
+# Renders the man pages of the CLI, so the `manpages` job attests a release asset.
+manpages.script = "sha_256_test.cli:main"
+
+[tool.repomatic.test-matrix]
+# One Python on three runner families keeps the matrix cheap and still checks out on Linux, macOS and Windows.
+remove.os = ["ubuntu-26.04-arm", "macos-26-intel", "windows-11-arm"]
+remove.python-version = ["3.11", "3.15t"]
+
+[tool.pytest]
+# https://docs.pytest.org/en/latest/customize.html#pyproject-toml
+addopts = [
+    # Show the N slowest tests.
+    "--durations=10",
+    # Turn coverage on and name what to measure: customize this to your own
+    # package. Everything about *how* coverage is measured and reported (branch
+    # coverage, precision, and the report.fail_under ratchet) lives in
+    # [tool.coverage] instead, via `repomatic init coverage`.
+    "--cov=.",
+    "--cov-report=term",
+    # Run tests in parallel, one worker per logical CPU. `auto` counts physical
+    # cores once the pytest-xdist[psutil] test dependency is installed, which
+    # halves the workers on a runner with SMT, like the x86 GitHub images.
+    "--numprocesses=logical",
+    # `loadgroup` is `load` plus the `xdist_group` marker: every test of a group
+    # runs on one worker, so a heavy module-scoped fixture, like a docs build,
+    # is set up once. The default `load` ignores the marker, and so does
+    # `loadgroup` under pytest 9.2.0 with pytest-xdist 3.8.0:
+    # https://github.com/pytest-dev/pytest-xdist/issues/1407.
+    "--dist=loadgroup",
+    # Import test modules via importlib instead of prepending their root dir to
+    # sys.path. Avoids "import file mismatch" collection errors when an installed
+    # copy of the package coexists with the source tree, as in distro builds.
+    "--import-mode=importlib",
+]
+# Dump the traceback of every thread when one test runs longer than this many
+# seconds, so a hang (a blocking call with no timeout) shows where it blocks
+# instead of running until the time limit of the job. The dump fails nothing,
+# and the test keeps running. Set it above the slowest test.
+faulthandler_timeout = "300"
+markers = [
+    "once: Tests that only need to run once, not across the full CI matrix.",
+]
+# A config key pytest does not know, and a marker this file does not declare,
+# fail collection instead of printing a warning that scrolls past.
+strict_config = true
+strict_markers = true
+# Restrict collection to the test suite, so pytest never descends into the
+# package or an installed copy of it in dual-copy builds.
+testpaths = ["tests"]
+# Make sure tests that are expected to fail do not resurrect and start working.
+xfail_strict = true
+
+[tool.coverage]
+# https://coverage.readthedocs.io/en/latest/config.html
+run.branch = true
+report.precision = 2
+# Coverage ratchet: the suite fails below this percentage, 0 disables it.
+# Raise it to a few points under the number your suite actually reaches: close
+# enough to catch a real regression, loose enough to absorb the spread across
+# an OS matrix.
+#
+# Set the floor here and nowhere else. A --cov-fail-under flag outranks this
+# value, so passing one from a CI workflow silently shadows whatever a project
+# configures. No `[tool.repomatic]` key sets it either, for the same reason.
+# The two runs not meant to clear a full-suite floor opt out explicitly
+# instead: a partial CI slice with --cov-fail-under=0, and a focused local run
+# with --no-cov.
+report.fail_under = 0
+
+[tool.bumpversion]
+current_version = "0.0.1.dev0"
+# Parse versions with an optional .devN suffix (PEP 440).
+parse = "(?P<major>\\d+)\\.(?P<minor>\\d+)\\.(?P<patch>\\d+)(\\.dev(?P<dev>\\d+))?"
+serialize = [
+  "{major}.{minor}.{patch}.dev{dev}",
+  "{major}.{minor}.{patch}",
+]
+ignore_missing_files = true
+allow_dirty = true
+parts.dev.optional_value = "release"
+# When dev is "release" (its optional value), the .devN suffix is omitted.
+# Bumping patch/minor/major resets dev to "0", producing X.Y.Z.dev0.
+# Bumping dev goes from "0" to "release", stripping the suffix for release.
+parts.dev.values = [ "0", "release" ]
+
+[[tool.bumpversion.files]]
+# Update Python package version in any __init__.py file.
+glob = "./**/__init__.py"
+ignore_missing_version = true
+
+[[tool.bumpversion.files]]
+# Update version in [project] section. Anchored to a line start (regex) so it
+# does not also match version-suffixed keys like file-version/product-version
+# under [tool.nuitka], which contain `version = "X"` as a substring (their
+# values collide with the package version on release commits, where the .devN
+# suffix is absent).
+filename = "./pyproject.toml"
+regex = true
+search = '(?m)^version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+# Update the version in the `urls.Download` link of [project], when present.
+# ignore_missing_version makes this a no-op in projects without that link.
+filename = "./pyproject.toml"
+ignore_missing_version = true
+search = "releases/tag/v{current_version}"
+replace = "releases/tag/v{new_version}"
+
+[[tool.bumpversion.files]]
+# Keep the numeric file-version/product-version under [tool.nuitka] in sync,
+# when present. Nuitka rejects PEP 440 .devN suffixes, so the file-specific
+# serialize strips them; the `-version = "` prefix matches both keys at once.
+# ignore_missing_version makes this a no-op in projects without [tool.nuitka].
+filename = "./pyproject.toml"
+ignore_missing_version = true
+serialize = [ "{major}.{minor}.{patch}" ]
+search = '-version = "{current_version}"'
+replace = '-version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+# Update the version in Markdown changelog.
+filename = "./changelog.md"
+search = "## [`{current_version}` (unreleased)]("
+replace = "## [`{new_version}` (unreleased)]("
+
+[[tool.bumpversion.files]]
+# Update the version in the citation file. Anchored to a line start (regex) so
+# it does not also match the `cff-version:` schema field, which would otherwise
+# be overwritten with the package version on every bump as soon as the two
+# values coincide once.
+filename = "./citation.cff"
+regex = true
+search = "(?m)^version: {current_version}"
+replace = "version: {new_version}"
+
+[[tool.bumpversion.files]]
+# Update the release date in the citation file.
+filename = "./citation.cff"
+regex = true
+search = "date-released: \\d{{4}}-\\d{{2}}-\\d{{2}}"
+replace = "date-released: {utcnow:%Y-%m-%d}"
