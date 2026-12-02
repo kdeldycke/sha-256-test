@@ -14,4 +14,4 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
-      - run: echo "probe: reusable workflow reached"
+      - run: echo 'reusable workflow reached'

@@ -89,6 +89,7 @@ jobs:
           version: "0.13.9"
       # Each install writes its output and exit code to a file, read by the gates below. The control installs a SHA-1
       # repository pinned the same way, so a failure of the other cases is not the runner's network or uv itself.
+      # The GIT_DEFAULT_HASH cases take no cache: the uv git database the earlier cases created is SHA-1 already.
       - name: Install from git sources
         shell: bash {0}
         env:
@@ -104,10 +105,10 @@ jobs:
           echo "exit=$?" >> commit.txt
           uvx --no-progress --from "${REPO_URL}" sha-256-test --version > branch.txt 2>&1
           echo "exit=$?" >> branch.txt
-          GIT_DEFAULT_HASH=sha256 uvx --no-progress --from "${REPO_URL}" sha-256-test --version \
+          GIT_DEFAULT_HASH=sha256 uvx --no-progress --no-cache --from "${REPO_URL}" sha-256-test --version \
             > branch-sha256-db.txt 2>&1
           echo "exit=$?" >> branch-sha256-db.txt
-          GIT_DEFAULT_HASH=sha256 uvx --no-progress --from "${REPO_URL}@${SHA}" sha-256-test --version \
+          GIT_DEFAULT_HASH=sha256 uvx --no-progress --no-cache --from "${REPO_URL}@${SHA}" sha-256-test --version \
             > commit-sha256-db.txt 2>&1
           echo "exit=$?" >> commit-sha256-db.txt
           for case in control commit branch branch-sha256-db commit-sha256-db; do

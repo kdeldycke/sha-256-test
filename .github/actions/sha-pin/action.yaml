@@ -8,4 +8,4 @@ runs:
   using: composite
   steps:
     - shell: bash
-      run: echo "probe: composite action reached"
+      run: echo 'composite action reached'
