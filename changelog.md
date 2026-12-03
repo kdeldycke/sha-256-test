@@ -1,9 +1,6 @@
 # Changelog
 
-## [`0.0.3.dev0` (unreleased)](https://github.com/kdeldycke/sha-256-test/compare/v0.0.2...main)
-
-> [!WARNING]
-> This version is **not released yet** and is under active development.
+## [`0.0.3` (2026-12-03)](https://github.com/kdeldycke/sha-256-test/compare/v0.0.2...v0.0.3)
 
 - Publish the package to TestPyPI through Trusted Publishing.
 
