@@ -4,7 +4,7 @@ requires = ["uv-build>=0.8"]
 
 [project]
 name = "sha-256-test"
-version = "0.0.2.dev0"
+version = "0.0.2"
 description = "Probe repomatic workflows on a SHA-256 Git repository"
 readme = "readme.md"
 requires-python = ">=3.11"
@@ -114,7 +114,7 @@ report.precision = 2
 report.fail_under = 0
 
 [tool.bumpversion]
-current_version = "0.0.2.dev0"
+current_version = "0.0.2"
 # Parse versions with an optional .devN suffix (PEP 440).
 parse = "(?P<major>\\d+)\\.(?P<minor>\\d+)\\.(?P<patch>\\d+)(\\.dev(?P<dev>\\d+))?"
 serialize = [
