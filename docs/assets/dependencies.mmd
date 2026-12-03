@@ -1,0 +1,58 @@
+flowchart LR
+    sha_256_test[["`sha-256-test`"]]
+
+    subgraph primary-deps [Primary dependencies]
+        click_0{{"`click`"}}
+    end
+
+    pluggy(["`pluggy`"])
+    colorama(["`colorama`"])
+    coverage(["`coverage`"])
+    execnet(["`execnet`"])
+    iniconfig(["`iniconfig`"])
+    packaging(["`packaging`"])
+    psutil(["`psutil`"])
+    pygments(["`pygments`"])
+
+    subgraph grp_test [--group test]
+        pytest{{"`pytest`"}}
+        pytest_cov{{"`pytest-cov`"}}
+        pytest_xdist{{"`pytest-xdist`"}}
+    end
+
+    sha_256_test ==>|" >=8 "| click_0
+    pytest --> pluggy
+    pytest --> colorama
+    pytest --> iniconfig
+    pytest --> packaging
+    pytest --> pygments
+    pytest_cov --> pytest
+    pytest_cov --> pluggy
+    pytest_cov --> coverage
+    pytest_xdist --> pytest
+    pytest_xdist --> execnet
+    pytest_xdist --> psutil
+    sha_256_test -.-> grp_test
+
+    click click_0 "https://pypi.org/project/click/" _blank
+    click colorama "https://pypi.org/project/colorama/" _blank
+    click coverage "https://pypi.org/project/coverage/" _blank
+    click execnet "https://pypi.org/project/execnet/" _blank
+    click iniconfig "https://pypi.org/project/iniconfig/" _blank
+    click packaging "https://pypi.org/project/packaging/" _blank
+    click pluggy "https://pypi.org/project/pluggy/" _blank
+    click psutil "https://pypi.org/project/psutil/" _blank
+    click pygments "https://pypi.org/project/pygments/" _blank
+    click pytest "https://pypi.org/project/pytest/" _blank
+    click pytest_cov "https://pypi.org/project/pytest-cov/" _blank
+    click pytest_xdist "https://pypi.org/project/pytest-xdist/" _blank
+    click sha_256_test "https://pypi.org/project/sha-256-test/" _blank
+
+    style sha_256_test stroke-width:3px
+    style click_0 stroke-width:3px
+    style pytest stroke-width:3px
+    style pytest_cov stroke-width:3px
+    style pytest_xdist stroke-width:3px
+
+    style primary-deps fill:#1565C020,stroke:#42A5F5
+    style grp_test fill:#546E7A20,stroke:#90A4AE
