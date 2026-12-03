@@ -41,6 +41,9 @@ required-version = ">=0.12.22"
 [tool.repomatic]
 # No binaries: Nuitka would compile six targets on every release commit.
 nuitka.enabled = false
+# The `dev` group pins repomatic to a git commit, which `lint-deps` blocks on a release commit. This entry exempts
+# that one package: the probe never publishes, and the transitive tree stays gated.
+lint-deps.allow = { repomatic = "SHA-256 probe of unreleased repomatic main, never published" }
 # Renders the man pages of the CLI, so the `manpages` job attests a release asset.
 manpages.script = "sha_256_test.cli:main"
 
