@@ -9,8 +9,6 @@ description = "Probe repomatic workflows on a SHA-256 Git repository"
 readme = "readme.md"
 requires-python = ">=3.11"
 classifiers = [
-  # PyPI refuses every upload that carries this classifier: the probe must never publish.
-  "Private :: Do Not Upload",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.15",
 ]
