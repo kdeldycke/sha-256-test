@@ -1,6 +1,6 @@
 # Changelog
 
-## [`0.0.4.dev0` (unreleased)](https://github.com/kdeldycke/sha-256-test/compare/v0.0.3...main)
+## [`1.0.0.dev0` (unreleased)](https://github.com/kdeldycke/sha-256-test/compare/v0.0.3...main)
 
 > [!WARNING]
 > This version is **not released yet** and is under active development.
