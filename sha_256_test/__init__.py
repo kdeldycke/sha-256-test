@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.0.2.dev0"
+__version__ = "0.0.2"
 
 # Filled with the release commit by the `build-package` job of repomatic.
 __git_tag_sha__ = ""
