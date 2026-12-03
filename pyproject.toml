@@ -1,6 +1,6 @@
 [build-system]
 build-backend = "uv_build"
-requires = ["uv-build>=0.8"]
+requires = [ "uv-build>=0.8" ]
 
 [project]
 name = "sha-256-test"
@@ -12,6 +12,10 @@ classifiers = [
   # PyPI refuses every upload that carries this classifier: the probe must never publish.
   "Private :: Do Not Upload",
   "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3.15",
 ]
 dependencies = [
@@ -34,49 +38,35 @@ test = [
 ]
 
 [tool.uv]
-build-backend.module-root = ""
-exclude-newer = "1 week"
 required-version = ">=0.12.22"
-
-[tool.repomatic]
-# No binaries: Nuitka would compile six targets on every release commit.
-nuitka.enabled = false
-# The `dev` group pins repomatic to a git commit, which `lint-deps` blocks on a release commit. This entry exempts
-# that one package: the probe never publishes, and the transitive tree stays gated.
-lint-deps.allow = { repomatic = "SHA-256 probe of unreleased repomatic main, never published" }
-# Renders the man pages of the CLI, so the `manpages` job attests a release asset.
-manpages.script = "sha_256_test.cli:main"
-
-[tool.repomatic.test-matrix]
-# One Python on three runner families keeps the matrix cheap and still checks out on Linux, macOS and Windows.
-remove.os = ["ubuntu-26.04-arm", "macos-26-intel", "windows-11-arm"]
-remove.python-version = ["3.11", "3.15t"]
+exclude-newer = "1 week"
+build-backend.module-root = ""
 
 [tool.pytest]
 # https://docs.pytest.org/en/latest/customize.html#pyproject-toml
 addopts = [
-    # Show the N slowest tests.
-    "--durations=10",
-    # Turn coverage on and name what to measure: customize this to your own
-    # package. Everything about *how* coverage is measured and reported (branch
-    # coverage, precision, and the report.fail_under ratchet) lives in
-    # [tool.coverage] instead, via `repomatic init coverage`.
-    "--cov=.",
-    "--cov-report=term",
-    # Run tests in parallel, one worker per logical CPU. `auto` counts physical
-    # cores once the pytest-xdist[psutil] test dependency is installed, which
-    # halves the workers on a runner with SMT, like the x86 GitHub images.
-    "--numprocesses=logical",
-    # `loadgroup` is `load` plus the `xdist_group` marker: every test of a group
-    # runs on one worker, so a heavy module-scoped fixture, like a docs build,
-    # is set up once. The default `load` ignores the marker, and so does
-    # `loadgroup` under pytest 9.2.0 with pytest-xdist 3.8.0:
-    # https://github.com/pytest-dev/pytest-xdist/issues/1407.
-    "--dist=loadgroup",
-    # Import test modules via importlib instead of prepending their root dir to
-    # sys.path. Avoids "import file mismatch" collection errors when an installed
-    # copy of the package coexists with the source tree, as in distro builds.
-    "--import-mode=importlib",
+  # Show the N slowest tests.
+  "--durations=10",
+  # Turn coverage on and name what to measure: customize this to your own
+  # package. Everything about *how* coverage is measured and reported (branch
+  # coverage, precision, and the report.fail_under ratchet) lives in
+  # [tool.coverage] instead, via `repomatic init coverage`.
+  "--cov=.",
+  "--cov-report=term",
+  # Run tests in parallel, one worker per logical CPU. `auto` counts physical
+  # cores once the pytest-xdist[psutil] test dependency is installed, which
+  # halves the workers on a runner with SMT, like the x86 GitHub images.
+  "--numprocesses=logical",
+  # `loadgroup` is `load` plus the `xdist_group` marker: every test of a group
+  # runs on one worker, so a heavy module-scoped fixture, like a docs build,
+  # is set up once. The default `load` ignores the marker, and so does
+  # `loadgroup` under pytest 9.2.0 with pytest-xdist 3.8.0:
+  # https://github.com/pytest-dev/pytest-xdist/issues/1407.
+  "--dist=loadgroup",
+  # Import test modules via importlib instead of prepending their root dir to
+  # sys.path. Avoids "import file mismatch" collection errors when an installed
+  # copy of the package coexists with the source tree, as in distro builds.
+  "--import-mode=importlib",
 ]
 # Dump the traceback of every thread when one test runs longer than this many
 # seconds, so a hang (a blocking call with no timeout) shows where it blocks
@@ -84,7 +74,7 @@ addopts = [
 # and the test keeps running. Set it above the slowest test.
 faulthandler_timeout = "300"
 markers = [
-    "once: Tests that only need to run once, not across the full CI matrix.",
+  "once: Tests that only need to run once, not across the full CI matrix.",
 ]
 # A config key pytest does not know, and a marker this file does not declare,
 # fail collection instead of printing a warning that scrolls past.
@@ -92,14 +82,13 @@ strict_config = true
 strict_markers = true
 # Restrict collection to the test suite, so pytest never descends into the
 # package or an installed copy of it in dual-copy builds.
-testpaths = ["tests"]
+testpaths = [ "tests" ]
 # Make sure tests that are expected to fail do not resurrect and start working.
 xfail_strict = true
 
 [tool.coverage]
 # https://coverage.readthedocs.io/en/latest/config.html
 run.branch = true
-report.precision = 2
 # Coverage ratchet: the suite fails below this percentage, 0 disables it.
 # Raise it to a few points under the number your suite actually reaches: close
 # enough to catch a real regression, loose enough to absorb the spread across
@@ -112,6 +101,7 @@ report.precision = 2
 # instead: a partial CI slice with --cov-fail-under=0, and a focused local run
 # with --no-cov.
 report.fail_under = 0
+report.precision = 2
 
 [tool.bumpversion]
 current_version = "0.0.2.dev0"
@@ -186,3 +176,15 @@ filename = "./citation.cff"
 regex = true
 search = "date-released: \\d{{4}}-\\d{{2}}-\\d{{2}}"
 replace = "date-released: {utcnow:%Y-%m-%d}"
+
+[tool.repomatic]
+# No binaries: Nuitka would compile six targets on every release commit.
+nuitka.enabled = false
+# The `dev` group pins repomatic to a git commit, which `lint-deps` blocks on a release commit. This entry exempts
+# that one package: the probe never publishes, and the transitive tree stays gated.
+lint-deps.allow = { repomatic = "SHA-256 probe of unreleased repomatic main, never published" }
+# Renders the man pages of the CLI, so the `manpages` job attests a release asset.
+manpages.script = "sha_256_test.cli:main"
+# One Python on three runner families keeps the matrix cheap and still checks out on Linux, macOS and Windows.
+test-matrix.remove.os = [ "ubuntu-26.04-arm", "macos-26-intel", "windows-11-arm" ]
+test-matrix.remove.python-version = [ "3.11", "3.15t" ]
